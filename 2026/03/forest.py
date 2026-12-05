@@ -21,7 +21,22 @@ def build_forest(input_file):
     return forest
 
 
-def count_squares(forest) -> int:
+def count_squares_from(forest, rowUL, colUL, drUR, dcUR) -> int:
+    rowUR = rowUL + drUR
+    colUR = colUL + dcUR
+    rowLL = rowUL + dcUR
+    colLL = colUL - drUR
+    rowLR = rowLL + drUR
+    colLR = colLL + dcUR
+    if colLL >= 0 and rowLR < len(forest) and colUR < len(forest[rowUR]):
+        if forest[rowUR][colUR] and \
+                forest[rowLL][colLL] and \
+                forest[rowLR][colLR]:
+            return 1        
+    return 0
+
+
+def count_squares(forest, all_angles=False) -> int:
     count = 0
     num_rows = len(forest)
     for row_index in range(num_rows):
@@ -29,15 +44,23 @@ def count_squares(forest) -> int:
         for col_index in range(num_cols):
             if not forest[row_index][col_index]:
                 continue
-            side_limit = min(num_cols-col_index, num_rows-row_index)
-            for side in range(1, side_limit):
-                if not forest[row_index][col_index+side]:
-                    continue
-                if not forest[row_index+side][col_index]:
-                    continue
-                if not forest[row_index+side][col_index+side]:
-                    continue
-                count += 1
+            if all_angles:
+                side_limit = max(num_cols-col_index, num_rows-row_index)
+                for side in range(1, side_limit):
+                    for offset in range(side):
+                        count += count_squares_from(forest, 
+                                                    row_index, 
+                                                    col_index, 
+                                                    offset, 
+                                                    side-offset)
+            else:
+                side_limit = min(num_cols-col_index, num_rows-row_index)
+                for side in range(1, side_limit):
+                    count += count_squares_from(forest, 
+                                                row_index, 
+                                                col_index, 
+                                                0, 
+                                                side)
     return count
 
 
@@ -84,6 +107,11 @@ def main(arguments):
         if part == '1':
             num_squares = count_squares(forest)
             print(f'We found {num_squares} squares in the forest')
+
+        if part == '2':
+            num_squares = count_squares(forest, all_angles=True)
+            print(f'We found {num_squares} squares in the forest')
+
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
