@@ -81,7 +81,7 @@ def main(arguments):
     waypoints = [color for color in "roygbv"]
     distance_table = build_distance_table(waypoints)
     if verbose:
-        print(waypoints)
+        print(f'The waypoints are{waypoints}')
 
     for part in parts:
         print(f'Processing part {part}')
@@ -94,11 +94,18 @@ def main(arguments):
                 print(f'The total distance traveled is {total_distance}')
 
         if part == '2':
-            visit_order = waypoints[0] + waypoints[1::-1]
-            for program in programs:
-                program = program.strip()
+            visit_order = waypoints[0:1] + waypoints[-1:0:-1]
+            if verbose:
+                print(f'The optimal visiting order is {visit_order}')
+            sort_map = {}
+            for index in range(len(visit_order)):
+                sort_map[visit_order[index]] = index
+            for program_string in programs:
+                program = sorted(program_string.strip(), 
+                                 key=lambda color : sort_map[color])
+                total_distance = run_program(program, distance_table)
+                print(f'the maximum distance traveled is {total_distance}')    
                 
-
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
