@@ -62,9 +62,10 @@ def main(arguments):
     for part in parts:
         print(f'Processing part {part}')
         if part == '1':
+            inventory = list(catalog.items())
+            inventory.sort(key=lambda item:item[1], reverse=True)
             if verbose:
-                print(list(catalog.items()))
-            
+                print(inventory)
 
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
