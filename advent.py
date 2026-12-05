@@ -14,13 +14,16 @@ app_name = '{name}.py'
 
 def main(arguments):
     program_name = app_name
-    command_line_documentation = f'{program_name} --help --verbose --part [1|2] --file [input file]'
+    command_line_documentation = (f'{program_name} --help'
+                                    ' --verbose --part [1|2]'
+                                    ' --file [input file]')
     verbose = False
     input_file_name = ''
     parts = []
 
     try:
-        opts, args = getopt(arguments, "hvp:f:", ("help", "verbose", "part=", "file="))
+        opts, args = getopt(arguments, "hvp:f:", 
+                            ("help", "verbose", "part=", "file="))
     except GetoptError:
         print(f'Invalid Arguments: {command_line_documentation}')
         exit(2)
