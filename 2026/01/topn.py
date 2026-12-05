@@ -57,17 +57,17 @@ def main(arguments):
         with open(input_file_name, 'r') as input_file:
             if verbose:
                 print(f'Opened {input_file_name} for {app_name}')
-                catalog = create_inventory(input_file)
+            catalog = create_inventory(input_file)
+            inventory = list(catalog.items())
+            inventory.sort(key=lambda item:item[1], reverse=False)
+            if verbose:
+                print(inventory)
 
     time_start = process_time()
     for part in parts:
         print(f'Processing part {part}')
         if part == '1':
-            inventory = list(catalog.items())
-            inventory.sort(key=lambda item:item[1], reverse=True)
-            if verbose:
-                print(inventory)
-            answer = prod([item[0] for item in inventory[0:3]])
+            answer = prod([item[0] for item in inventory[-3:]])
             print(f'The product of the 3 most available item_ids is {answer}')
 
     time_end = process_time()
