@@ -12,6 +12,19 @@ from time import process_time
 app_name = 'forest.py'
 
 
+def build_forest(input_file):
+    forest = []
+    for row in input_file:
+        row = row.strip()
+        tree_row = [True if char == '#' else False for char in row]
+        forest.append(tree_row)
+    return forest
+
+
+def count_squares(forest) -> int:
+    return 0
+
+
 def main(arguments):
     program_name = app_name
     command_line_documentation = (f'{program_name} --help'
@@ -47,12 +60,14 @@ def main(arguments):
         with open(input_file_name, 'r') as input_file:
             if verbose:
                 print(f'Opened {input_file_name} for {app_name}')
+            forest = build_forest(input_file)
 
     time_start = process_time()
     for part in parts:
         print(f'Processing part {part}')
-    if verbose:
-        print('Debugging output goes here')
+        if part == '1':
+            num_squares = count_squares(forest)
+            print(f'We found {num_squares} squares in the forest')
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
