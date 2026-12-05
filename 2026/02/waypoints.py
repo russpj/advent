@@ -29,6 +29,17 @@ def build_distance_table(waypoints: list) -> dict:
     return distance_table
 
 
+def run_program(program, distance_table) -> int:
+    total_distance = 0
+    start = 'r'
+    for flag in program:
+        dest = flag
+        leg_distance = distance_table[(start, dest)]
+        total_distance += leg_distance
+        start = dest
+    return total_distance
+
+
 def main(arguments):
     program_name = app_name
     command_line_documentation = (f'{program_name} --help'
@@ -77,15 +88,9 @@ def main(arguments):
         if part == '1':
             for program in programs:
                 program = program.strip()
-                total_distance = 0
                 if verbose:
                     print(f'Program: {program}')
-                start = 'r'
-                for flag in program:
-                    dest = flag
-                    leg_distance = distance_table[(start, dest)]
-                    total_distance += leg_distance
-                    start = dest
+                total_distance = run_program(program, distance_table)
                 print(f'The total distance traveled is {total_distance}')
 
         if part == '2':
