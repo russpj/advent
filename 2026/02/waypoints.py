@@ -47,12 +47,20 @@ def main(arguments):
         with open(input_file_name, 'r') as input_file:
             if verbose:
                 print(f'Opened {input_file_name} for {app_name}')
+            programs = input_file.readlines()
 
     time_start = process_time()
+    waypoints = [color for color in "roygbv"]
+    if verbose:
+        print(waypoints)
     for part in parts:
         print(f'Processing part {part}')
-    if verbose:
-        print('Debugging output goes here')
+        if part == '1':
+            for program in programs:
+                program = program.strip()
+                if verbose:
+                    print(f'Program: {program}')
+
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
