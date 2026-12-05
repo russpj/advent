@@ -12,6 +12,23 @@ from time import process_time
 app_name = 'waypoints.py'
 
 
+def distance_to_next(start: int, dest: int, limit: int) -> int:
+    distance = (dest+limit - start)%limit
+    if not distance:
+        distance = limit
+    return distance
+
+
+def build_distance_table(waypoints: list) -> dict:
+    distance_table = {}
+    limit = len(waypoints)
+    for start in range(limit):
+        for dest in range(limit):
+            distance = distance_to_next(start, dest, limit)
+            distance_table[(waypoints[start], waypoints[dest])] = distance
+    return distance_table
+
+
 def main(arguments):
     program_name = app_name
     command_line_documentation = (f'{program_name} --help'
@@ -51,15 +68,25 @@ def main(arguments):
 
     time_start = process_time()
     waypoints = [color for color in "roygbv"]
+    distance_table = build_distance_table(waypoints)
     if verbose:
         print(waypoints)
+
     for part in parts:
         print(f'Processing part {part}')
         if part == '1':
             for program in programs:
                 program = program.strip()
+                total_distance = 0
                 if verbose:
                     print(f'Program: {program}')
+                start = 'r'
+                for flag in program:
+                    dest = flag
+                    leg_distance = distance_table[(start, dest)]
+                    total_distance += leg_distance
+                    start = dest
+                print(f'The total distance traveled is {total_distance}')
 
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
