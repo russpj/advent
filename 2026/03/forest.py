@@ -22,7 +22,23 @@ def build_forest(input_file):
 
 
 def count_squares(forest) -> int:
-    return 0
+    count = 0
+    num_rows = len(forest)
+    for row_index in range(num_rows):
+        num_cols = len(forest[row_index])
+        for col_index in range(num_cols):
+            if not forest[row_index][col_index]:
+                continue
+            side_limit = min(num_cols-col_index, num_rows-row_index)
+            for side in range(1, side_limit):
+                if not forest[row_index][col_index+side]:
+                    continue
+                if not forest[row_index+side][col_index]:
+                    continue
+                if not forest[row_index+side][col_index+side]:
+                    continue
+                count += 1
+    return count
 
 
 def main(arguments):
