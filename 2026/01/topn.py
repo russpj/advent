@@ -7,9 +7,21 @@
 from sys import stdin, stdout, stderr, argv
 from getopt import getopt, GetoptError
 from time import process_time
-
+from typing import TextIO
 
 app_name = 'topn.py'
+
+
+def create_inventory(input_file: TextIO):
+    '''Make a dictionary of the part numbers and inventory count'''
+    catalog = {}
+    parts = input_file.readlines()
+    for part in [int(part) for part in parts]:
+        if part in catalog:
+            catalog[part] += 1
+        else:
+            catalog[part] = 1
+    return catalog
 
 
 def main(arguments):
@@ -44,12 +56,16 @@ def main(arguments):
         with open(input_file_name, 'r') as input_file:
             if verbose:
                 print(f'Opened {input_file_name} for {app_name}')
+                catalog = create_inventory(input_file)
 
     time_start = process_time()
     for part in parts:
         print(f'Processing part {part}')
-    if verbose:
-        print('Debugging output goes here')
+        if part == '1':
+            if verbose:
+                print(list(catalog.items()))
+            
+
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
