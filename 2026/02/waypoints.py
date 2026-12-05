@@ -88,6 +88,12 @@ def main(arguments):
                     start = dest
                 print(f'The total distance traveled is {total_distance}')
 
+        if part == '2':
+            visit_order = waypoints[0] + waypoints[1::-1]
+            for program in programs:
+                program = program.strip()
+                
+
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
