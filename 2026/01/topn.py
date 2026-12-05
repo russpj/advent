@@ -70,6 +70,10 @@ def main(arguments):
             answer = prod([item[0] for item in inventory[-3:]])
             print(f'The product of the 3 most available item_ids is {answer}')
 
+        if part == '2':
+            answer = prod([item[0] for item in inventory[:3]])
+            print(f'The product of the 3 least available item_ids is {answer}')
+
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
