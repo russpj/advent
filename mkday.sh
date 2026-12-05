@@ -9,7 +9,7 @@ if [[ -n $1 ]] && [[ -n $2 ]] && [[ -n $3 ]]; then
         mkdir $1/$2
     fi
     cp advent.py $1/$2/$3.py
-    sed -i 's/{year}/2025/;s/{name}/network/;s/{day}/11/' $1/$2/$3.py
+    sed -i "s/{year}/$1/;s/{day}/$2/;s/{name}/$3/" $1/$2/$3.py
 else
     echo "mkday.sh {year} {day} {name}"
 fi

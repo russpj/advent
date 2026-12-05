@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 
 # {name}
 '''Advent of code ({year}) day {day} {name}'''
