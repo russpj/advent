@@ -8,6 +8,7 @@ from sys import stdin, stdout, stderr, argv
 from getopt import getopt, GetoptError
 from time import process_time
 from typing import TextIO
+from math import prod
 
 app_name = 'topn.py'
 
@@ -66,6 +67,8 @@ def main(arguments):
             inventory.sort(key=lambda item:item[1], reverse=True)
             if verbose:
                 print(inventory)
+            answer = prod([item[0] for item in inventory[0:3]])
+            print(f'The product of the 3 most available item_ids is {answer}')
 
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
