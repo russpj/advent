@@ -7,6 +7,7 @@
 from sys import stdin, stdout, stderr, argv
 from getopt import getopt, GetoptError
 from time import process_time
+from functools import partial
 
 
 app_name = 'microwave.py'
@@ -21,7 +22,7 @@ def value_from_display(display: list) -> int:
 
 def display_from_value(value: int, radix=10) -> list:
     if value == 0:
-        return [0]
+        return ['0']
     display = []
     while value > 0:
         digit = value % radix
@@ -30,8 +31,11 @@ def display_from_value(value: int, radix=10) -> list:
     return display
 
 
-def add_digit(display: list, number: str):
-    display.append(number)
+def add_digit(display: list, key_number: str):
+    if len(display) == 1 and display[0] == '0':
+        display[0] = key_number
+    else:
+        display.append(key_number)
     return
 
 
@@ -55,11 +59,51 @@ def transform_digit(display: list, in_key: str, out_key: str):
 def octal(display: list):
     decimal = value_from_display(display)
     octal_display = display_from_value(decimal, 8)
-    display[:] = [num for num in octal_display]
+    display[:] = [str(num) for num in octal_display]
 
 
 def back_space(display: list):
-    display.pop()
+    if len(display) > 1:
+        display.pop()
+    else:
+        display[0] = '0'
+
+
+def parse_button(definition: str):
+    if definition[2] == ']':
+        digit = definition[1]
+        return partial(add_digit, key_number=digit)
+
+    if definition[1] == '*':
+        digit = definition[2]
+        return partial(multiply_by, key_number=digit)
+
+    if definition[1] == '/':
+        digit = definition[2]
+        return partial(divide_by, key_number=digit)
+
+    if definition[2] == '-':
+        in_digit = definition[1]
+        out_digit = definition[4]
+        return partial(transform_digit, in_key=in_digit, out_key=out_digit)
+
+    if definition == '[oct]':
+        return octal
+
+    if definition == '[bksp]':
+        return back_space
+
+    return None
+
+
+def parse_buttons(input_file, verbose=False) -> list:
+    buttons = []
+    for definitions in input_file:
+        def_list = definitions.split(' ')
+        for definition in def_list:
+            buttons.append(parse_button(definition))
+    return buttons
+
 
 def main(arguments):
     program_name = app_name
@@ -96,28 +140,45 @@ def main(arguments):
         with open(input_file_name, 'r') as input_file:
             if verbose:
                 print(f'Opened {input_file_name} for {app_name}')
+            buttons = parse_buttons(input_file)
 
     time_start = process_time()
 
-    if verbose:
+    if verbose and False:
         display = []
-        add_digit(display, '7')
-        multiply_by(display, '5')
-        print(f'35? {display}')
-        transform_digit(display, '3', '6')
-        print(f'65? {display}')
-        divide_by(display, '9')
-        print(f'7? {display}')
-        multiply_by(display, '3')
-        octal(display)
-        print(f'25? {display}')
-        back_space(display)
-        print(f'2 {display}')
+        buttons[0](display)
+        buttons[1](display)
+        print(f'81? {display}')
+        buttons[3](display)
+        print(f'89? {display}')
+        buttons[2](display)
+        print(f'44? {display}')
+        buttons[4](display)
+        print(f'54? {display}')
+        buttons[5](display)
+        print(f'5 {display}')
     
     for part in parts:
         print(f'Processing part {part}')
-    if verbose:
-        print('Debugging output goes here')
+
+        if part == '1':
+            result_numbers = {0}
+            num_buttons = len(buttons)
+            for trial in range((num_buttons+1)**3):
+                presses = display_from_value(trial, num_buttons+1)
+                display = display_from_value(0)
+                for press in presses:
+                    button = int(press)
+                    if button > 0:
+                        buttons[button-1](display)
+                value = value_from_display(display)
+                result_numbers.add(value)
+            if verbose:
+                print(f'Numbers: {result_numbers}')
+            print(f'{len(result_numbers)} values add up to '
+                  f'{sum(result_numbers)}')
+
+
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
