@@ -8,6 +8,7 @@ from sys import stdin, stdout, stderr, argv
 from getopt import getopt, GetoptError
 from time import process_time
 from functools import partial
+from sys import setrecursionlimit, getrecursionlimit
 
 
 app_name = 'microwave.py'
@@ -105,6 +106,30 @@ def parse_buttons(input_file, verbose=False) -> list:
     return buttons
 
 
+def get_all_values(buttons: list, display_limit: int) -> set:
+    result_numbers = set()
+    display = display_from_value(0)
+    old_limit = getrecursionlimit()
+    setrecursionlimit(10000)
+
+    def keep_pressing_buttons(display: list,):
+        if len(display) > display_limit:
+            return
+        value = value_from_display(display)
+        if value in result_numbers:
+            return
+        result_numbers.add(value)
+        for button in buttons:
+            new_display = [digit for digit in display]
+            button(new_display)
+            keep_pressing_buttons(new_display)
+        return
+
+    keep_pressing_buttons(display)
+    setrecursionlimit(old_limit)
+    return result_numbers
+
+
 def main(arguments):
     program_name = app_name
     command_line_documentation = (f'{program_name} --help'
@@ -178,7 +203,11 @@ def main(arguments):
             print(f'{len(result_numbers)} values add up to '
                   f'{sum(result_numbers)}')
 
-
+        if part == '2':
+            result_numbers = get_all_values(buttons, 4)
+            print(f'{len(result_numbers)} values add up to '
+                  f'{sum(result_numbers)}')
+            
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
