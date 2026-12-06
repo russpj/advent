@@ -12,6 +12,9 @@ from time import process_time
 app_name = 'barcode.py'
 
 
+def program_from_barcode(program: list, colors: list) -> str:
+    return program
+
 def main(arguments):
     program_name = app_name
     command_line_documentation = (f'{program_name} --help'
@@ -47,12 +50,24 @@ def main(arguments):
         with open(input_file_name, 'r') as input_file:
             if verbose:
                 print(f'Opened {input_file_name} for {app_name}')
+            barcodes = []
+            for line in input_file:
+                barcodes.append(line.strip())
+
+    colors = [char for char in "roygbv"]
 
     time_start = process_time()
     for part in parts:
         print(f'Processing part {part}')
-    if verbose:
-        print('Debugging output goes here')
+        if part == '1':
+            total_programs_size = 0
+            if verbose:
+                print(f'Compressing {len(barcodes)} barcodes.')
+            for barcode in barcodes:
+                program = program_from_barcode(barcode, colors)
+                total_programs_size += len(program)
+            print(f'The total size of the programs is {total_programs_size}.')
+
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
