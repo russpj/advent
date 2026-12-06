@@ -17,7 +17,10 @@ def test_program(program, barcode) -> bool:
     for color in barcode:
         instruction = program[program_counter]
         if instruction != color:
-            return False
+            if instruction == '?':
+                program[program_counter] = color
+            elif color != '?':
+                return False
         program_counter += 1
         program_counter %= len(program)
     return True
