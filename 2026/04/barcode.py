@@ -12,7 +12,23 @@ from time import process_time
 app_name = 'barcode.py'
 
 
-def program_from_barcode(program: list, colors: list) -> str:
+def test_program(program, barcode) -> bool:
+    program_counter = 0
+    for color in barcode:
+        instruction = program[program_counter]
+        if instruction != color:
+            return False
+        program_counter += 1
+        program_counter %= len(program)
+    return True
+
+
+def program_from_barcode(barcode: list, colors: list) -> list:
+    for trial_size in range(1, len(barcode)+1):
+        program = [char for char in barcode[:trial_size]]
+        if test_program(program, barcode):
+            break
+    program[:] = [colors[0] if color == '?' else color for color in program]
     return program
 
 def main(arguments):
@@ -65,6 +81,8 @@ def main(arguments):
                 print(f'Compressing {len(barcodes)} barcodes.')
             for barcode in barcodes:
                 program = program_from_barcode(barcode, colors)
+                if verbose:
+                    print(f'{barcode}: {program}')
                 total_programs_size += len(program)
             print(f'The total size of the programs is {total_programs_size}.')
 
