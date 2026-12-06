@@ -89,6 +89,10 @@ def main(arguments):
                 total_programs_size += len(program)
             print(f'The total size of the programs is {total_programs_size}.')
 
+        if part == '2':
+            big_barcode = ''.join(barcodes)
+            program = program_from_barcode(big_barcode, colors)
+            print(f'The big program size is {len(program)}')
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
