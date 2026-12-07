@@ -12,6 +12,25 @@ from time import process_time
 app_name = 'wiring.py'
 
 
+def add_wire(network: dict, source: int, destination: int) -> None:
+    if source in network:
+        network[source].append(destination)
+    else:
+        network[source] = [destination]
+
+
+def parse_network(input_file, verbose=False):
+    network = {}
+    for line in input_file:
+        terminals = line.split('-')
+        source = terminals[0]
+        destinations = terminals[1].split(',')
+        for destination in destinations:
+            add_wire(network, int(source), int(destination))
+            add_wire(network, int(destination), int(source))
+    return network
+
+
 def main(arguments):
     program_name = app_name
     command_line_documentation = (f'{program_name} --help'
@@ -47,6 +66,7 @@ def main(arguments):
         with open(input_file_name, 'r') as input_file:
             if verbose:
                 print(f'Opened {input_file_name} for {app_name}')
+            network = parse_network(input_file, verbose)
 
     time_start = process_time()
     for part in parts:
