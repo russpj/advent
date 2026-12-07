@@ -7,6 +7,7 @@
 from sys import stdin, stdout, stderr, argv
 from getopt import getopt, GetoptError
 from time import process_time
+from collections import deque
 
 
 app_name = 'wiring.py'
@@ -39,8 +40,21 @@ def find_corners(network, verbose=False) -> list:
     return corners
 
 
-def find_last_artwork(network, corners: list) -> int:
-    return corners[0]
+def find_last_artwork(network, guards: list) -> int:
+    queue = deque()
+    found_nodes = set()
+    last_art_work = None
+    for guard in guards:
+        queue.append(guard)
+
+    while queue:
+        node = queue.popleft()
+        if node not in found_nodes:
+            found_nodes.add(node)
+            last_art_work = node
+            for destination in network[node]:
+                queue.append(destination)
+    return last_art_work
 
 
 def main(arguments):
