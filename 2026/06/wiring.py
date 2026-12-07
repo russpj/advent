@@ -93,6 +93,8 @@ def main(arguments):
             if verbose:
                 print(f'Opened {input_file_name} for {app_name}')
             network = parse_network(input_file, verbose)
+            if verbose:
+                print(f'The network has {len(network)} terminals.')
 
     time_start = process_time()
     for part in parts:
