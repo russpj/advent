@@ -31,6 +31,18 @@ def parse_network(input_file, verbose=False):
     return network
 
 
+def find_corners(network, verbose=False) -> list:
+    corners = []
+    for node in network:
+        if len(network[node]) == 2:
+            corners.append(node)
+    return corners
+
+
+def find_last_artwork(network, corners: list) -> int:
+    return corners[0]
+
+
 def main(arguments):
     program_name = app_name
     command_line_documentation = (f'{program_name} --help'
@@ -71,8 +83,13 @@ def main(arguments):
     time_start = process_time()
     for part in parts:
         print(f'Processing part {part}')
-    if verbose:
-        print('Debugging output goes here')
+        if part == '1':
+            corners = find_corners(network)
+            if verbose:
+                print(f'The corners are: {corners}')
+            center = find_last_artwork(network, corners)
+            print(f'The center of the network is {center}')
+
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
