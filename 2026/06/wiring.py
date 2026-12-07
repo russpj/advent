@@ -57,6 +57,25 @@ def find_last_artwork(network, guards: list) -> int:
     return last_art_work
 
 
+def distance(network, start: int, end: int) -> set:
+    queue = deque()
+    found_nodes = set()
+    queue.append((start, 0))
+    nodes_at_distance = set()
+
+    while queue:
+        trace = queue.popleft()
+        node = trace[0]
+        distance = trace[1]
+        if node == end:
+            return distance
+        else:
+            for next_node in network[node]:
+                if next_node not in found_nodes:
+                    queue.append((next_node, distance+1))
+    return nodes_at_distance
+
+
 def main(arguments):
     program_name = app_name
     command_line_documentation = (f'{program_name} --help'
@@ -105,6 +124,16 @@ def main(arguments):
                 print(f'The corners are: {corners}')
             center = find_last_artwork(network, corners)
             print(f'The center of the network is {center}')
+
+        if part == '2':
+            start_nodes = [1, 2, 3]
+            given_coords = [(11,20), (10,22), (12,20)]
+            end_node = 7
+            for node in start_nodes:
+                if verbose:
+                    print(f'Distance ({node},{end_node}): '
+                          f'{distance(network, node, end_node)}')
+
 
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
