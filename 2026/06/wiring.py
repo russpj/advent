@@ -61,7 +61,6 @@ def distance(network, start: int, end: int) -> set:
     queue = deque()
     found_nodes = set()
     queue.append((start, 0))
-    nodes_at_distance = set()
 
     while queue:
         trace = queue.popleft()
@@ -73,8 +72,23 @@ def distance(network, start: int, end: int) -> set:
             for next_node in network[node]:
                 if next_node not in found_nodes:
                     queue.append((next_node, distance+1))
-    return nodes_at_distance
+    return None
 
+
+def coords_at_distance(start_coords: tuple[int, int], distance: int) -> set:
+    coords = set()
+    for first_delta in range(distance+1):
+        second_delta = distance-first_delta
+        coord = (start_coords[0]+first_delta, start_coords[1]+second_delta)
+        coords.add(coord)
+        coord = (start_coords[0]-first_delta, start_coords[1]+second_delta)
+        coords.add(coord)
+        coord = (start_coords[0]+first_delta, start_coords[1]-second_delta)
+        coords.add(coord)
+        coord = (start_coords[0]-first_delta, start_coords[1]-second_delta)
+        coords.add(coord)
+    return coords
+    
 
 def main(arguments):
     program_name = app_name
@@ -128,12 +142,22 @@ def main(arguments):
         if part == '2':
             start_nodes = [1, 2, 3]
             given_coords = [(11,20), (10,22), (12,20)]
+            coordinate_sets = []
             end_node = 7
-            for node in start_nodes:
+            for index in range(len(start_nodes)):
+                node = start_nodes[index]
+                target_distance = distance(network, node, end_node)
                 if verbose:
                     print(f'Distance ({node},{end_node}): '
-                          f'{distance(network, node, end_node)}')
-
+                          f'{target_distance}')
+                coords = coords_at_distance(given_coords[index], 
+                                            target_distance)
+                coordinate_sets.append(coords)
+            if verbose:
+                for index in range(len(start_nodes)):
+                    print(f'{start_nodes} companions: {coordinate_sets[index]}')
+            candidate_set = coordinate_sets[0] & coordinate_sets[1] & coordinate_sets[2]
+            print(f'The candidates for {end_node} are {candidate_set}')
 
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
