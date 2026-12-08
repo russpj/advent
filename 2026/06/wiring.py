@@ -89,7 +89,48 @@ def coords_at_distance(start_coords: tuple[int, int], distance: int) -> set:
         coord = (start_coords[0]-first_delta, start_coords[1]-second_delta)
         coords.add(coord)
     return coords
+
+
+def find_path(network: dict, start: int, end: int) -> list:
+    queue = deque()
+    found_nodes = {start: None}
+    queue.append(start)
+
+    while queue:
+        node = queue.popleft()
+        
+        if node == end:
+            break
+        for next_step in network[node]:
+            if next_step not in found_nodes:
+                queue.append(next_step)
+                found_nodes[next_step] = node
+    path = []
+    node = end
+    while node:
+        path.append(node)
+        node = found_nodes[node]
+    path.reverse()
+    return path
     
+
+def build_grid(network: dict, first_edge: list) -> list:
+    grid = [first_edge]
+    row = first_edge
+    placed_nodes = set(first_edge)
+
+    while len(row):
+        next_row = []
+        for node in row:
+            for neighbor in network[node]:
+                if neighbor not in placed_nodes:
+                    next_row.append(neighbor)
+                    placed_nodes.add(neighbor)
+        if len(row):
+            grid.append(next_row)
+        row = next_row
+    return grid
+
 
 def main(arguments):
     program_name = app_name
@@ -151,23 +192,19 @@ def main(arguments):
             else:
                 given_coords = [(47,30), (29,59), (56,35)]
                 end_node = 2026
-            coordinate_sets = []
-            for index in range(len(start_nodes)):
-                node = start_nodes[index]
-                target_distance = distance(network, node, end_node)
-                if verbose:
-                    print(f'Distance ({node},{end_node}): '
-                          f'{target_distance} '
-                          f'from {given_coords[index]}')
-                coords = coords_at_distance(given_coords[index], 
-                                            target_distance)
-                coordinate_sets.append(coords)
+            path1 = find_path(network, corners[0], corners[1])
+            path2 = find_path(network, corners[0], corners[2])
+            first_edge = path1 if len(path1) < len(path2) else path2
             if verbose:
-                for index in range(len(start_nodes)):
-                    print(f'{start_nodes[index]} companions: '
-                          f'{coordinate_sets[index]}')
-            candidate_set = coordinate_sets[0] & coordinate_sets[1] & coordinate_sets[2]
-            print(f'The candidates for {end_node} are {candidate_set}')
+                edge_start = first_edge[0]
+                edge_end = first_edge[-1]
+                print(f'The first edge goes from {edge_start} to {edge_end}.')
+            grid = build_grid(network, first_edge)
+            if verbose:
+                for row in grid:
+                    for node in row:
+                        print(f'{node} ', end='')
+                    print()
 
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
