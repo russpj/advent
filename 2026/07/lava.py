@@ -49,7 +49,31 @@ class Rule:
         print(f'unknown: {self.error}')
 
 
-def parse_rules(input_file) -> dict:
+class Evaluator:
+    def __init__(self, rules: dict[str, Rule]):
+        self.rules = rules
+        return
+
+    def eval(self, label:str) -> tuple[int, int]:
+        rule = self.rules[label]
+        if rule.type == 'at':
+            return rule.value
+
+        if rule.type == 'from':
+            base_value = self.eval(rule.right_operand)
+            return (base_value[0]+rule.value[0], base_value[1]+rule.value[1])
+
+        if rule.type == 'between':
+            left_value = self.eval(rule.left_operand)
+            right_value = self.eval(rule.right_operand)
+            x = (left_value[0]+right_value[0])//2
+            y = (left_value[1]+right_value[1])//2
+            return (x, y)
+
+        return None
+
+
+def parse_rules(input_file) -> dict[str, Rule]:
     rules = {}
     for line in input_file:
         (label, _, rule_str) = line.partition(' ')
@@ -98,7 +122,10 @@ def main(arguments):
     for part in parts:
         print(f'Processing part {part}')
         if part == '1':
-            pass
+            evaluator  = Evaluator(rules)
+            location = evaluator.eval('SHOVEL')
+            print(f'The shovel location is {location}')
+
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
