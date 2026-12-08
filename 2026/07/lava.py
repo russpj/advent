@@ -7,9 +7,42 @@
 from sys import stdin, stdout, stderr, argv
 from getopt import getopt, GetoptError
 from time import process_time
+import re
 
 
 app_name = 'lava.py'
+
+
+class Rule:
+    def __init__(self, def_str: str):
+        self.parse_rule_str(def_str)
+        return
+
+    def parse_rule_str(self, def_str: str):
+        at_rule = re.compile(r'is at \d*,\d*')
+        from_rule = re.compile(r'is [+-]\d*,[+-]\d* from [A-Z]*')
+        between_rule = re.compile(r'is between [A-Z]* and [A-Z]*')
+
+        if at_rule.search(def_str):
+            print(f'at: {def_str}')
+            self.type = 'at'
+        elif from_rule.search(def_str):
+            print(f'from: {def_str}')
+            self.type = 'from'
+        elif between_rule.search(def_str):
+            print(f'between: {def_str}')
+            self.type = 'between'
+        else:   
+            self.type = 'unknown'
+            print(f'unknown: {def_str}')
+
+
+def parse_rules(input_file) -> dict:
+    rules = {}
+    for line in input_file:
+        (label, _, rule_str) = line.partition(' ')
+        rules[label] = Rule(rule_str.strip())
+    return rules
 
 
 def main(arguments):
@@ -47,12 +80,13 @@ def main(arguments):
         with open(input_file_name, 'r') as input_file:
             if verbose:
                 print(f'Opened {input_file_name} for {app_name}')
+            rules = parse_rules(input_file)
 
     time_start = process_time()
     for part in parts:
         print(f'Processing part {part}')
-    if verbose:
-        print('Debugging output goes here')
+        if part == '1':
+            pass
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
 
