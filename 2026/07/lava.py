@@ -19,22 +19,34 @@ class Rule:
         return
 
     def parse_rule_str(self, def_str: str):
-        at_rule = re.compile(r'is at \d*,\d*')
-        from_rule = re.compile(r'is [+-]\d*,[+-]\d* from [A-Z]*')
-        between_rule = re.compile(r'is between [A-Z]* and [A-Z]*')
+        at_rule = re.compile(r'is at (\d*),(\d*)')
+        from_rule = re.compile(r'is ([+-]\d*),([+-]\d*) from ([A-Z]*)')
+        between_rule = re.compile(r'is between ([A-Z]*) and ([A-Z]*)')
 
-        if at_rule.search(def_str):
-            print(f'at: {def_str}')
+        groups = at_rule.search(def_str)
+        if groups:
             self.type = 'at'
-        elif from_rule.search(def_str):
-            print(f'from: {def_str}')
+            self.value = (int(groups[1]), int(groups[2]))
+            print(f'at: {self.value}')
+            return
+        groups = from_rule.search(def_str)
+        if groups:
             self.type = 'from'
-        elif between_rule.search(def_str):
-            print(f'between: {def_str}')
+            self.value = (int(groups[1]), int(groups[2]))
+            self.right_operand = groups[3]
+            print(f'from: {self.value} plus {self.right_operand}')
+            return
+        groups = between_rule.search(def_str)
+        if groups:
             self.type = 'between'
-        else:   
-            self.type = 'unknown'
-            print(f'unknown: {def_str}')
+            self.left_operand = groups[1]
+            self.right_operand = groups[2]
+            print(f'between: {self.left_operand} and {self.right_operand}')
+            return
+
+        self.type = 'unknown'
+        self.error = def_str
+        print(f'unknown: {self.error}')
 
 
 def parse_rules(input_file) -> dict:
