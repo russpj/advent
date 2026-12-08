@@ -43,7 +43,7 @@ def find_corners(network, verbose=False) -> list:
 def find_last_artwork(network, guards: list) -> int:
     queue = deque()
     found_nodes = set()
-    last_art_work = None
+    last_art_work = 0
     for guard in guards:
         queue.append(guard)
 
@@ -57,7 +57,7 @@ def find_last_artwork(network, guards: list) -> int:
     return last_art_work
 
 
-def distance(network, start: int, end: int) -> set:
+def distance(network, start: int, end: int) -> int:
     queue = deque()
     found_nodes = set()
     queue.append((start, 0))
@@ -72,7 +72,8 @@ def distance(network, start: int, end: int) -> set:
             for next_node in network[node]:
                 if next_node not in found_nodes:
                     queue.append((next_node, distance+1))
-    return None
+                    found_nodes.add(next_node)
+    return 0
 
 
 def coords_at_distance(start_coords: tuple[int, int], distance: int) -> set:
@@ -128,12 +129,15 @@ def main(arguments):
             network = parse_network(input_file, verbose)
             if verbose:
                 print(f'The network has {len(network)} terminals.')
+    else:
+        print(f'Invalid Arguments: {command_line_documentation}')
+        exit(2)
 
     time_start = process_time()
+    corners = find_corners(network)
     for part in parts:
         print(f'Processing part {part}')
         if part == '1':
-            corners = find_corners(network)
             if verbose:
                 print(f'The corners are: {corners}')
             center = find_last_artwork(network, corners)
@@ -141,21 +145,27 @@ def main(arguments):
 
         if part == '2':
             start_nodes = [1, 2, 3]
-            given_coords = [(11,20), (10,22), (12,20)]
+            if input_file_name == 'example.txt':
+                given_coords = [(11,20), (10,22), (12,20)]
+                end_node = 7
+            else:
+                given_coords = [(47,30), (29,59), (56,35)]
+                end_node = 2026
             coordinate_sets = []
-            end_node = 7
             for index in range(len(start_nodes)):
                 node = start_nodes[index]
                 target_distance = distance(network, node, end_node)
                 if verbose:
                     print(f'Distance ({node},{end_node}): '
-                          f'{target_distance}')
+                          f'{target_distance} '
+                          f'from {given_coords[index]}')
                 coords = coords_at_distance(given_coords[index], 
                                             target_distance)
                 coordinate_sets.append(coords)
             if verbose:
                 for index in range(len(start_nodes)):
-                    print(f'{start_nodes} companions: {coordinate_sets[index]}')
+                    print(f'{start_nodes[index]} companions: '
+                          f'{coordinate_sets[index]}')
             candidate_set = coordinate_sets[0] & coordinate_sets[1] & coordinate_sets[2]
             print(f'The candidates for {end_node} are {candidate_set}')
 
