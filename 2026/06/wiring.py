@@ -126,10 +126,40 @@ def build_grid(network: dict, first_edge: list) -> list:
                 if neighbor not in placed_nodes:
                     next_row.append(neighbor)
                     placed_nodes.add(neighbor)
-        if len(row):
+        if len(next_row):
             grid.append(next_row)
         row = next_row
     return grid
+
+
+def find_coordinates(grid: list, targets: list) -> dict:
+    coordinates = {}
+    for row in range(len(grid)):
+        for col in range(len(grid[row])):
+            if grid[row][col] in targets:
+                coordinates[grid[row][col]] = (row, col)
+    return coordinates
+
+
+def transform_coordinates(coords: list) -> list:
+    possible_coords = []
+    possible_coords.append([(row, col) for (row, col) in coords])
+    possible_coords.append([(-row, col) for (row, col) in coords])
+    possible_coords.append([(-row, -col) for (row, col) in coords])
+    possible_coords.append([(row, -col) for (row, col) in coords])
+    possible_coords.append([(col, row) for (row, col) in coords])
+    possible_coords.append([(-col, row) for (row, col) in coords])
+    possible_coords.append([(-col, -row) for (row, col) in coords])
+    possible_coords.append([(col, -row) for (row, col) in coords])
+    return possible_coords
+
+
+def find_translation(start_pos, end_pos):
+    return (end_pos[0]-start_pos[0], end_pos[1]-start_pos[1])
+
+
+def apply_translation(pos, translation):
+    return (pos[0]+translation[0], pos[1]+translation[1])
 
 
 def main(arguments):
@@ -205,6 +235,33 @@ def main(arguments):
                     for node in row:
                         print(f'{node} ', end='')
                     print()
+            current_coords = find_coordinates(grid, start_nodes + [end_node])
+            if verbose:
+                print(f'The starting coords of the given nodes in this grid')
+                for node in current_coords:
+                    print(f'{node}: {current_coords[node]}')
+
+            transforms = transform_coordinates(given_coords)
+            if verbose:
+                print(f'All eight transforms of the target coords')
+                for transform in transforms:
+                    print(f'{transform}')
+
+            for transform in transforms:
+                grid_coords = current_coords[start_nodes[0]]
+                translation = find_translation(grid_coords, transform[0])
+                found_translation = True
+                for index in range(len(given_coords)):
+                    grid_coords = current_coords[start_nodes[index]]
+                    if apply_translation(grid_coords, translation) != \
+                        transform[index]:
+                        found_translation = False
+                        break
+                if found_translation:
+                    target_coords = \
+                        apply_translation(current_coords[end_node],
+                                          translation)
+                    print(f'Candidate: {target_coords}')
 
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
