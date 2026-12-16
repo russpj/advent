@@ -37,6 +37,22 @@ class Rule:
             self.right_operand = right_operand
         return
 
+    def __str__(self) -> str:
+        if self.type == 'at' and self.value:
+            return f' is at {self.value[0]}, {self.value[1]}'
+        elif self.type == 'from' and self.value and self.right_operand:
+            value = (self.value[0], self.value[1])
+            return f' is {value[0]}, {value[1]} from {self.right_operand}'
+        elif self.type == 'between' and \
+                self.left_operand and \
+                self.right_operand:
+            return f' is between {self.left_operand} and {self.right_operand}'
+        elif self.type == 'extends' and \
+                self.left_operand and \
+                self.right_operand:
+            return f' extends {self.left_operand} through {self.right_operand}'
+        return ''
+
     def parse_rule_str(self, def_str: str):
         at_rule = re.compile(r'is at (\d*),(\d*)')
         from_rule = re.compile(r'is ([+-]\d*),([+-]\d*) from ([A-Z]*)')
@@ -164,7 +180,7 @@ class Evaluator:
 
     def reduce_rules(self):
         added_constant = False
-        for label in self.rules:
+        for label in list(self.rules):
             value = self.eval(label)
             if value:
                 self.rulebook.constants[label] = value
@@ -252,6 +268,10 @@ def main(arguments):
             evaluator  = Evaluator(rulebook)
             found = False
             while evaluator.reduce_rules():
+                if verbose:
+                    rules_count = len(evaluator.rules)
+                    const_count = len(evaluator.rulebook.constants)
+                    print(f'rules: {rules_count}, constants: {const_count}')
                 location = evaluator.eval('X')
                 if location:
                     found=True
@@ -260,6 +280,9 @@ def main(arguments):
             if not found:
                 count_rules = len(evaluator.rulebook.rules)
                 print(f'There are still {count_rules} unevaluated rules')
+                if verbose:
+                    for rule in evaluator.rules:
+                        print(f'{rule}{evaluator.rules[rule]}')
 
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
