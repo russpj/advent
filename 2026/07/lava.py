@@ -14,8 +14,27 @@ app_name = 'lava.py'
 
 
 class Rule:
-    def __init__(self, def_str: str):
-        self.parse_rule_str(def_str)
+    def __init__(self, def_str: (str | None), 
+                 type=None, 
+                 value=None, 
+                 left_operand=None, 
+                 right_operand=None,
+                 verbose = False):
+        self.verbose = verbose
+        if def_str:
+            self.parse_rule_str(def_str)
+        elif type == 'from':
+            self.type = 'from'
+            self.value = value
+            self.right_operand = right_operand
+        elif type == 'between':
+            self.type = 'between'
+            self.left_operand = left_operand
+            self.right_operand = right_operand
+        elif type == 'extends':
+            self.type = 'extends'
+            self.left_operand = left_operand
+            self.right_operand = right_operand
         return
 
     def parse_rule_str(self, def_str: str):
@@ -28,47 +47,90 @@ class Rule:
         if groups:
             self.type = 'at'
             self.value = (int(groups[1]), int(groups[2]))
-            print(f'at: {self.value}')
+            if self.verbose:
+                print(f'at: {self.value}')
             return
         groups = from_rule.search(def_str)
         if groups:
             self.type = 'from'
             self.value = (int(groups[1]), int(groups[2]))
             self.right_operand = groups[3]
-            print(f'from: {self.value} plus {self.right_operand}')
+            if self.verbose: 
+                print(f'from: {self.value} plus {self.right_operand}')
             return
         groups = between_rule.search(def_str)
         if groups:
             self.type = 'between'
             self.left_operand = groups[1]
             self.right_operand = groups[2]
-            print(f'between: {self.left_operand} and {self.right_operand}')
+            if self.verbose:
+                print(f'between: {self.left_operand} and {self.right_operand}')
             return
         groups = extends_rule.search(def_str)
         if groups:
             self.type = 'extends'
             self.left_operand = groups[1]
             self.right_operand = groups[2]
-            print(f'extends: {self.left_operand} through {self.right_operand}')
+            if self.verbose:
+                print(f'extends: {self.left_operand} through {self.right_operand}')
             return
 
         self.type = 'unknown'
         self.error = def_str
-        print(f'unknown: {self.error}')
+        if self.verbose:
+            print(f'unknown: {self.error}')
 
 
 class Rulebook:
     def __init__(self):
         self.rules = {}
         self.reverse_map = {}
+        self.constants = {}
 
     def parse_rules(self, input_file):
-        rules = {}
+        self.rules = {}
         for line in input_file:
             (label, _, rule_str) = line.partition(' ')
-            rules[label] = Rule(rule_str.strip())
-        self.rules = rules
+            '''
+            if rule_str in self.reverse_map:
+                old_rule_label = self.reverse_map[rule_str]
+                rule_str = f' is +0, +0 from {old_rule_label}'
+            else:
+                self.reverse_map[rule_str] = label
+            '''
+            rule = Rule(rule_str.strip())
+            if rule.type == 'at':
+                self.constants[label] = rule.value
+            else:
+                self.rules[label] = rule
+                self.transform_rule(label, rule)
 
+    def transform_rule(self, old_label: str, rule: Rule) -> None:
+        if rule.type == 'from' and rule.value:
+            new_label = rule.right_operand
+            new_value = (-rule.value[0], -rule.value[1])
+            new_rule = Rule(def_str=None, 
+                            type='from', 
+                            value=new_value,
+                            right_operand=old_label)
+            self.rules[new_label] = new_rule
+        if rule.type == 'between' and rule.left_operand and rule.right_operand:
+            new_rule = Rule(def_str=None,
+                            type='extends', 
+                            left_operand=old_label,
+                            right_operand=rule.right_operand)
+            self.rules[rule.left_operand] = new_rule
+            new_rule = Rule(def_str=None,
+                            type='extends',
+                            left_operand=old_label,
+                            right_operand=rule.left_operand)
+            self.rules[rule.right_operand] = new_rule
+
+    def get_constant(self, label):
+        if label in self.constants:
+            return self.constants[label]
+        else:
+            return None
 
 class Evaluator:
     def __init__(self, rulebook: Rulebook):
@@ -100,79 +162,44 @@ class Evaluator:
                 self.add_operand(rule.right_operand, label)
         return
 
-    def transform_rule(self, rule_label, operand_label):
-        old_rule = self.rules[rule_label]
-        def_str = None
-        if old_rule.type == 'from':
-            old_value = old_rule.value
-            if old_value[0] < 0:
-                first_value = f'+{-old_value[0]}'
-            else:
-                first_value = f'{-old_value[0]}'
-            if old_value[1] < 0:
-                second_value = f'+{-old_value[1]}'
-            else:
-                second_value = f'{-old_value[1]}'
+    def reduce_rules(self):
+        added_constant = False
+        for label in self.rules:
+            value = self.eval(label)
+            if value:
+                self.rulebook.constants[label] = value
+                del(self.rules[label])
+                added_constant = True
+        return added_constant
 
-            def_str = f'{rule_label} is {first_value},{second_value} ' + \
-                f'from {old_rule.right_operand}'
-
-        elif old_rule.type == 'between':
-            # old_rule was A is between B and C
-            # new_rule is B is extended A through C
-            if operand_label == old_rule.left_operand:
-                #rule_label is between operand_lable and C ->
-                #operand lable is extended rule_label through C
-                right_operand = old_rule.right_operand
-            else:
-                #rule_label is between B and operand_label ->
-                #operand_label is extended rule_label and B
-                right_operand = old_rule.left_operand
-            
-            def_str = f'{rule_label} extends {rule_label} ' +\
-                f'through {right_operand}'
-        if def_str:
-            return Rule(def_str)
-
-    def ensure_rule(self, operand, test_label):
-        if operand in self.rules:
-            return
-        rule_labels = self.operands[operand]
-        for rule_label in rule_labels:
-            if rule_label != test_label:
-                new_rule = self.transform_rule(rule_label, operand)
-                if new_rule:
-                    self.rules[operand] = new_rule
-
-    def eval(self, label:str) -> tuple[int, int]:
+    def eval(self, label:str) -> (tuple[int, int] | None):
         rule = self.rules[label]
         if rule.type == 'at':
             return rule.value
 
         if rule.type == 'from':
-            self.ensure_rule(rule.right_operand, label)
-            base_value = self.eval(rule.right_operand)
-            return (base_value[0]+rule.value[0], base_value[1]+rule.value[1])
+            base_value = self.rulebook.get_constant(rule.right_operand)
+            if base_value:
+                return (base_value[0]+rule.value[0], 
+                        base_value[1]+rule.value[1])
 
-        if rule.type == 'between':
-            self.ensure_rule(rule.left_operand, label)
-            left_value = self.eval(rule.left_operand)
-            self.ensure_rule(rule.right_operand, label)
-            right_value = self.eval(rule.right_operand)
-            x = (left_value[0]+right_value[0])//2
-            y = (left_value[1]+right_value[1])//2
-            return (x, y)
+        elif rule.type == 'between':
+            left_value = self.rulebook.get_constant(rule.left_operand)
+            right_value = self.rulebook.get_constant(rule.right_operand)
+            if left_value and right_value:
+                x = (left_value[0]+right_value[0])//2
+                y = (left_value[1]+right_value[1])//2
+                return (x, y)
 
         if rule.type == 'extends':
-            self.ensure_rule(rule.left_operand, label)
-            left_value = self.eval(rule.left_operand)
-            self.ensure_rule(rule.right_operand, label)
-            right_value = self.eval(rule.right_operand)
-            x = 2*left_value[0] - right_value[0]
-            y = 2*left_value[1] - right_value[1]
-            return (x, y)
+            left_value = self.rulebook.get_constant(rule.left_operand)
+            right_value = self.rulebook.get_constant(rule.right_operand)
+            if left_value and right_value:
+                x = 2*left_value[0] - right_value[0]
+                y = 2*left_value[1] - right_value[1]
+                return (x, y)
 
-        return (0, 0)
+        return None
 
 
 def main(arguments):
@@ -223,8 +250,16 @@ def main(arguments):
             print(f'The shovel location is {location}')
         if part == '2':
             evaluator  = Evaluator(rulebook)
-            location = evaluator.eval('X')
-            print(f'The shovel location is {location}')
+            found = False
+            while evaluator.reduce_rules():
+                location = evaluator.eval('X')
+                if location:
+                    found=True
+                    print(f'The shovel location is {location}')
+                    break
+            if not found:
+                count_rules = len(evaluator.rulebook.rules)
+                print(f'There are still {count_rules} unevaluated rules')
 
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
