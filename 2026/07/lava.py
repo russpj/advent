@@ -118,7 +118,7 @@ class Rulebook:
             if rule.type == 'at':
                 self.constants[label] = rule.value
             else:
-                self.rules[label] = rule
+                self.add_rule(label, rule)
                 self.transform_rule(label, rule)
 
     def transform_rule(self, old_label: str, rule: Rule) -> None:
@@ -129,24 +129,33 @@ class Rulebook:
                             type='from', 
                             value=new_value,
                             right_operand=old_label)
-            self.rules[new_label] = new_rule
+            if new_label and new_rule:
+                self.add_rule(new_label, new_rule)
         if rule.type == 'between' and rule.left_operand and rule.right_operand:
             new_rule = Rule(def_str=None,
                             type='extends', 
                             left_operand=old_label,
                             right_operand=rule.right_operand)
-            self.rules[rule.left_operand] = new_rule
+            if rule.left_operand and new_rule:
+                self.add_rule(rule.left_operand, new_rule)
             new_rule = Rule(def_str=None,
                             type='extends',
                             left_operand=old_label,
                             right_operand=rule.left_operand)
-            self.rules[rule.right_operand] = new_rule
+            if rule.right_operand and new_rule:
+                self.add_rule(rule.right_operand, new_rule)
 
     def get_constant(self, label):
         if label in self.constants:
             return self.constants[label]
         else:
             return None
+
+    def add_rule(self, label:str, rule: Rule):
+        if label in self.rules:
+            self.rules[label].append(rule)
+        else:
+            self.rules[label] = [rule]
 
 class Evaluator:
     def __init__(self, rulebook: Rulebook):
@@ -170,34 +179,36 @@ class Evaluator:
 
     def find_operands(self):
         for label in self.rules:
-            rule = self.rules[label]
-            if rule.type == 'from':
-                self.add_operand(rule.right_operand, label)
-            if rule.type == 'between':
-                self.add_operand(rule.left_operand, label)
-                self.add_operand(rule.right_operand, label)
+            for rule in self.rules[label]:
+                if rule.type == 'from':
+                    self.add_operand(rule.right_operand, label)
+                if rule.type == 'between':
+                    self.add_operand(rule.left_operand, label)
+                    self.add_operand(rule.right_operand, label)
         return
 
     def reduce_rules(self):
         added_constant = False
         for label in list(self.rules):
-            value = self.eval(label)
-            if value:
-                self.rulebook.constants[label] = value
-                del(self.rules[label])
-                added_constant = True
+            for rule in self.rules[label]:
+                value = self.eval(rule)
+                if value:
+                    self.rulebook.constants[label] = value
+                    if label in self.rules:
+                        del(self.rules[label])
+                    added_constant = True
         return added_constant
 
-    def eval(self, label:str) -> (tuple[int, int] | None):
-        rule = self.rules[label]
+    def eval(self, rule:Rule) -> (tuple[int, int] | None):
         if rule.type == 'at':
             return rule.value
 
         if rule.type == 'from':
-            base_value = self.rulebook.get_constant(rule.right_operand)
-            if base_value:
-                return (base_value[0]+rule.value[0], 
-                        base_value[1]+rule.value[1])
+            if rule.value:
+                base_value = self.rulebook.get_constant(rule.right_operand)
+                if base_value:
+                    return (base_value[0]+rule.value[0], 
+                            base_value[1]+rule.value[1])
 
         elif rule.type == 'between':
             left_value = self.rulebook.get_constant(rule.left_operand)
@@ -262,27 +273,33 @@ def main(arguments):
         print(f'Processing part {part}')
         if part == '1':
             evaluator  = Evaluator(rulebook)
-            location = evaluator.eval('SHOVEL')
-            print(f'The shovel location is {location}')
+            for rule in evaluator.rules['SHOVEL']:
+                location = evaluator.eval(rule)
+                if location:
+                    print(f'The shovel location is {location}')
         if part == '2':
             evaluator  = Evaluator(rulebook)
             found = False
-            while evaluator.reduce_rules():
+            while not found and evaluator.reduce_rules():
                 if verbose:
                     rules_count = len(evaluator.rules)
                     const_count = len(evaluator.rulebook.constants)
                     print(f'rules: {rules_count}, constants: {const_count}')
-                location = evaluator.eval('X')
-                if location:
-                    found=True
-                    print(f'The shovel location is {location}')
-                    break
+                for rule in evaluator.rules['X']:
+                    location = evaluator.eval(rule)
+                    if location:
+                        found=True
+                        print(f'The X location is {location}')
             if not found:
                 count_rules = len(evaluator.rulebook.rules)
                 print(f'There are still {count_rules} unevaluated rules')
                 if verbose:
-                    for rule in evaluator.rules:
-                        print(f'{rule}{evaluator.rules[rule]}')
+                    for label in evaluator.rules:
+                        for rule in evaluator.rules[label]:
+                            print(f'{label}{rule}')
+                    for label in evaluator.rulebook.constants:
+                        value = evaluator.rulebook.constants[label]
+                        print(f'{label}: {value}')
 
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
