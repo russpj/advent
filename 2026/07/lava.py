@@ -300,37 +300,36 @@ def main(arguments):
             rulebook.parse_rules(input_file)
 
     time_start = process_time()
+    evaluator = Evaluator(rulebook)
+    while evaluator.reduce_rules():
+        if verbose:
+            rules_count = len(evaluator.rules)
+            const_count = len(evaluator.rulebook.constants)
+            print(f'rules: {rules_count}, constants: {const_count}')
+    if verbose:
+        count_rules = len(evaluator.rulebook.rules)
+        if count_rules > 0:
+            print(f'There are still {count_rules} unevaluated rules')
+            for label in evaluator.rules:
+                for rule in evaluator.rules[label]:
+                    print(f'{label}{rule}')
+            for label in evaluator.rulebook.constants:
+                value = evaluator.rulebook.constants[label]
+                print(f'{label}: {value}')
+
+    constants = evaluator.rulebook.constants
+
     for part in parts:
         print(f'Processing part {part}')
+        target = ''
         if part == '1':
-            evaluator  = Evaluator(rulebook)
-            for rule in evaluator.rules['SHOVEL']:
-                location = evaluator.eval(rule)
-                if location:
-                    print(f'The shovel location is {location}')
+            target = 'SHOVEL'
         if part == '2':
-            evaluator  = Evaluator(rulebook)
-            found = False
-            while not found and evaluator.reduce_rules():
-                if verbose:
-                    rules_count = len(evaluator.rules)
-                    const_count = len(evaluator.rulebook.constants)
-                    print(f'rules: {rules_count}, constants: {const_count}')
-                for rule in evaluator.rules['X']:
-                    location = evaluator.eval(rule)
-                    if location:
-                        found=True
-                        print(f'The X location is {location}')
-            if not found:
-                count_rules = len(evaluator.rulebook.rules)
-                print(f'There are still {count_rules} unevaluated rules')
-                if verbose:
-                    for label in evaluator.rules:
-                        for rule in evaluator.rules[label]:
-                            print(f'{label}{rule}')
-                    for label in evaluator.rulebook.constants:
-                        value = evaluator.rulebook.constants[label]
-                        print(f'{label}: {value}')
+            target = 'X'
+        if target in constants:
+            print(f'The {target} location is {constants['SHOVEL']}')
+        else:
+            print(f'{target} was not found')
 
     time_end = process_time()
     print(f'Time taken: {time_end - time_start} seconds.')
