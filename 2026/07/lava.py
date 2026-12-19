@@ -117,9 +117,41 @@ class Rulebook:
             rule = Rule(rule_str.strip())
             if rule.type == 'at':
                 self.constants[label] = rule.value
-            else:
-                self.add_rule(label, rule)
-                self.transform_rule(label, rule)
+            self.add_rule(label, rule)
+            self.transform_rule(label, rule)
+        self.find_duplicate_rules()
+
+    def check_string(self, 
+                     map:dict, 
+                     rule:Rule, 
+                     label:str):
+        rule_string = str(rule)
+        if rule_string in map:
+            for other_label in list(map[rule_string]):
+                self.add_equals(label, other_label)
+            map[rule_string].append(label)
+        else:
+            map[rule_string] = [label]
+
+    def find_duplicate_rules(self):
+        reverse_map = {}
+        for label in list(self.rules):
+            for rule in list(self.rules[label]):
+                self.check_string(reverse_map, rule, label)
+                if rule.type == 'between':
+                    rule = Rule(def_str=None,
+                                type = 'between',
+                                left_operand=rule.right_operand,
+                                right_operand=rule.left_operand)
+                    self.check_string(reverse_map, rule, label)
+
+    def add_equals(self, label, other_label):
+        new_rule = Rule(def_str=None, 
+                        type='from', 
+                        value=(0,0), 
+                        right_operand=other_label)
+        self.add_rule(label, new_rule)
+        self.transform_rule(label, new_rule)
 
     def transform_rule(self, old_label: str, rule: Rule) -> None:
         if rule.type == 'from' and rule.value:
@@ -131,7 +163,7 @@ class Rulebook:
                             right_operand=old_label)
             if new_label and new_rule:
                 self.add_rule(new_label, new_rule)
-        if rule.type == 'between' and rule.left_operand and rule.right_operand:
+        elif rule.type == 'between' and rule.left_operand and rule.right_operand:
             new_rule = Rule(def_str=None,
                             type='extends', 
                             left_operand=old_label,
@@ -193,10 +225,9 @@ class Evaluator:
             for rule in self.rules[label]:
                 value = self.eval(rule)
                 if value:
-                    self.rulebook.constants[label] = value
-                    if label in self.rules:
-                        del(self.rules[label])
-                    added_constant = True
+                    if label not in self.rulebook.constants:
+                        self.rulebook.constants[label] = value
+                        added_constant = True
         return added_constant
 
     def eval(self, rule:Rule) -> (tuple[int, int] | None):
