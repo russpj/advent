@@ -102,6 +102,7 @@ class Rulebook:
         self.rules = {}
         self.reverse_map = {}
         self.constants = {}
+        self.labels = {}
 
     def parse_rules(self, input_file):
         self.rules = {}
@@ -188,6 +189,31 @@ class Rulebook:
             self.rules[label].append(rule)
         else:
             self.rules[label] = [rule]
+        self.process_rule(rule, label)
+
+    def process_rule(self, rule:Rule, label:str) -> None:
+        if rule.type == 'at':
+            self.add_dependents(label, label)
+        elif rule.type == 'from':
+            if rule.right_operand:
+                self.add_dependents(rule.right_operand, label)
+        elif rule.type == 'between':
+            if rule.left_operand:
+                self.add_dependents(rule.left_operand, label)
+            if rule.right_operand:
+                self.add_dependents(rule.right_operand, label)
+        elif rule.type == 'extends':
+            if rule.left_operand:
+                self.add_dependents(rule.left_operand, label)
+            if rule.right_operand:
+                self.add_dependents(rule.right_operand, label)
+
+    def add_dependents(self, this_label:str, dependent: str) -> None:
+        if this_label in self.labels:
+            self.labels[this_label].append(dependent)
+        else:
+            self.labels[this_label] = [dependent]
+
 
 class Evaluator:
     def __init__(self, rulebook: Rulebook):
@@ -298,24 +324,21 @@ def main(arguments):
             if verbose:
                 print(f'Opened {input_file_name} for {app_name}')
             rulebook.parse_rules(input_file)
+            print(f'There are {len(rulebook.labels)} total labels.')
 
     time_start = process_time()
     evaluator = Evaluator(rulebook)
     while evaluator.reduce_rules():
         if verbose:
-            rules_count = len(evaluator.rules)
+            labels_count = len(rulebook.labels)
             const_count = len(evaluator.rulebook.constants)
-            print(f'rules: {rules_count}, constants: {const_count}')
+            print(f'labels: {labels_count}, constants: {const_count}')
     if verbose:
-        count_rules = len(evaluator.rulebook.rules)
-        if count_rules > 0:
-            print(f'There are still {count_rules} unevaluated rules')
-            for label in evaluator.rules:
-                for rule in evaluator.rules[label]:
-                    print(f'{label}{rule}')
-            for label in evaluator.rulebook.constants:
-                value = evaluator.rulebook.constants[label]
-                print(f'{label}: {value}')
+        count_labels = len(rulebook.labels)
+        count_constants = len(rulebook.constants)
+        if count_labels > count_constants:
+            unknowns = count_labels-count_constants
+            print(f'There are still {unknowns} unknown labels')
 
     constants = evaluator.rulebook.constants
 
