@@ -193,26 +193,21 @@ class Rulebook:
 
     def process_rule(self, rule:Rule, label:str) -> None:
         if rule.type == 'at':
-            self.add_dependents(label, label)
+            self.add_dependents(label, label, rule)
         elif rule.type == 'from':
             if rule.right_operand:
-                self.add_dependents(rule.right_operand, label)
-        elif rule.type == 'between':
+                self.add_dependents(rule.right_operand, label, rule)
+        elif rule.type == 'between' or rule.type == 'extends':
             if rule.left_operand:
-                self.add_dependents(rule.left_operand, label)
+                self.add_dependents(rule.left_operand, label, rule)
             if rule.right_operand:
-                self.add_dependents(rule.right_operand, label)
-        elif rule.type == 'extends':
-            if rule.left_operand:
-                self.add_dependents(rule.left_operand, label)
-            if rule.right_operand:
-                self.add_dependents(rule.right_operand, label)
+                self.add_dependents(rule.right_operand, label, rule)
 
-    def add_dependents(self, this_label:str, dependent: str) -> None:
+    def add_dependents(self, this_label:str, dependent: str, rule:Rule) -> None:
         if this_label in self.labels:
-            self.labels[this_label].append(dependent)
+            self.labels[this_label].append((dependent, rule))
         else:
-            self.labels[this_label] = [dependent]
+            self.labels[this_label] = [(dependent, rule)]
 
 
 class Evaluator:
@@ -339,6 +334,14 @@ def main(arguments):
         if count_labels > count_constants:
             unknowns = count_labels-count_constants
             print(f'There are still {unknowns} unknown labels')
+            for label in rulebook.labels:
+                print(f'{label}: ', end='')
+                if label in rulebook.constants:
+                    print(f'{rulebook.constants[label]}')
+                else:
+                    print()
+                for dependent in rulebook.labels[label]:
+                    print(f'        {dependent[0]}{dependent[1]}')
 
     constants = evaluator.rulebook.constants
 
