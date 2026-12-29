@@ -185,13 +185,13 @@ class Rulebook:
             return None
 
     def add_rule(self, label:str, rule: Rule):
-        if label in self.rules:
+        if label in self.rules and rule not in self.rules[label]:
             self.rules[label].append(rule)
         else:
             self.rules[label] = [rule]
-        self.process_rule(rule, label)
+        self.process_dependents(rule, label)
 
-    def process_rule(self, rule:Rule, label:str) -> None:
+    def process_dependents(self, rule:Rule, label:str) -> None:
         if rule.type == 'at':
             self.add_dependents(label, label, rule)
         elif rule.type == 'from':
