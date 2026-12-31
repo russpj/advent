@@ -53,6 +53,9 @@ class Rule:
             return f' extends {self.left_operand} through {self.right_operand}'
         return ''
 
+    def __eq__(self, other) -> bool:
+        return str(self) == str(other)
+
     def parse_rule_str(self, def_str: str):
         at_rule = re.compile(r'is at (\d*),(\d*)')
         from_rule = re.compile(r'is ([+-]\d*),([+-]\d*) from ([A-Z]*)')
@@ -185,8 +188,11 @@ class Rulebook:
             return None
 
     def add_rule(self, label:str, rule: Rule):
-        if label in self.rules and rule not in self.rules[label]:
-            self.rules[label].append(rule)
+        if label in self.rules:
+            if rule in self.rules[label]:
+                return
+            else: 
+                self.rules[label].append(rule)
         else:
             self.rules[label] = [rule]
         self.process_dependents(rule, label)
@@ -249,6 +255,7 @@ class Evaluator:
                     if label not in self.rulebook.constants:
                         self.rulebook.constants[label] = value
                         added_constant = True
+        self.rulebook.find_duplicate_rules()
         return added_constant
 
     def eval(self, rule:Rule) -> (tuple[int, int] | None):
