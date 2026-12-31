@@ -347,6 +347,8 @@ def main(arguments):
                     print(f'{rulebook.constants[label]}')
                 else:
                     print()
+                for rule in rulebook.rules[label]:
+                    print(f'        {label}{rule}')
                 for dependent in rulebook.labels[label]:
                     print(f'        {dependent[0]}{dependent[1]}')
 
