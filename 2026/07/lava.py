@@ -39,10 +39,10 @@ class Rule:
 
     def __str__(self) -> str:
         if self.type == 'at' and self.value:
-            return f' is at {self.value[0]}, {self.value[1]}'
+            return f' is at {self.value[0]},{self.value[1]}'
         elif self.type == 'from' and self.value and self.right_operand:
             value = (self.value[0], self.value[1])
-            return f' is {value[0]}, {value[1]} from {self.right_operand}'
+            return f' is {value[0]:+},{value[1]:+} from {self.right_operand}'
         elif self.type == 'between' and \
                 self.left_operand and \
                 self.right_operand:
