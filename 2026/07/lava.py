@@ -128,36 +128,46 @@ class Rulebook:
     def check_string(self, 
                      map:dict, 
                      rule:Rule, 
-                     label:str):
+                     label:str) -> bool:
+        added_rule = False
         rule_string = str(rule)
         if rule_string in map:
             for other_label in list(map[rule_string]):
-                self.add_equals(label, other_label)
+                added_rule = self.add_equals(label, other_label)
             map[rule_string].append(label)
         else:
             map[rule_string] = [label]
+        return added_rule
 
-    def find_duplicate_rules(self):
+    def find_duplicate_rules(self) -> bool:
+        added_rule = False
         reverse_map = {}
         for label in list(self.rules):
             for rule in list(self.rules[label]):
-                self.check_string(reverse_map, rule, label)
+                if self.check_string(reverse_map, rule, label):
+                    added_rule = True
                 if rule.type == 'between':
                     rule = Rule(def_str=None,
                                 type = 'between',
                                 left_operand=rule.right_operand,
                                 right_operand=rule.left_operand)
-                    self.check_string(reverse_map, rule, label)
+                    if self.check_string(reverse_map, rule, label):
+                        added_rule = True
+        return added_rule
 
-    def add_equals(self, label, other_label):
+    def add_equals(self, label, other_label) -> bool:
+        added_rule = False
         new_rule = Rule(def_str=None, 
                         type='from', 
                         value=(0,0), 
                         right_operand=other_label)
-        self.add_rule(label, new_rule)
-        self.transform_rule(label, new_rule)
+        added_rule = self.add_rule(label, new_rule)
+        if self.transform_rule(label, new_rule):
+            added_rule = True
+        return added_rule
 
-    def transform_rule(self, old_label: str, rule: Rule) -> None:
+    def transform_rule(self, old_label: str, rule: Rule) -> bool:
+        added_rule = False
         if rule.type == 'from' and rule.value:
             new_label = rule.right_operand
             new_value = (-rule.value[0], -rule.value[1])
@@ -166,20 +176,22 @@ class Rulebook:
                             value=new_value,
                             right_operand=old_label)
             if new_label and new_rule:
-                self.add_rule(new_label, new_rule)
+                added_rule = self.add_rule(new_label, new_rule)
         elif rule.type == 'between' and rule.left_operand and rule.right_operand:
             new_rule = Rule(def_str=None,
                             type='extends', 
                             left_operand=old_label,
                             right_operand=rule.right_operand)
             if rule.left_operand and new_rule:
-                self.add_rule(rule.left_operand, new_rule)
+                added_rule = self.add_rule(rule.left_operand, new_rule)
             new_rule = Rule(def_str=None,
                             type='extends',
                             left_operand=old_label,
                             right_operand=rule.left_operand)
             if rule.right_operand and new_rule:
-                self.add_rule(rule.right_operand, new_rule)
+                if self.add_rule(rule.right_operand, new_rule):
+                    added_rule = True
+        return added_rule
 
     def get_constant(self, label):
         if label in self.constants:
@@ -187,15 +199,16 @@ class Rulebook:
         else:
             return None
 
-    def add_rule(self, label:str, rule: Rule):
+    def add_rule(self, label:str, rule: Rule) -> bool:
         if label in self.rules:
             if rule in self.rules[label]:
-                return
+                return False
             else: 
                 self.rules[label].append(rule)
         else:
             self.rules[label] = [rule]
         self.process_dependents(rule, label)
+        return True
 
     def process_dependents(self, rule:Rule, label:str) -> None:
         if rule.type == 'at':
@@ -214,6 +227,9 @@ class Rulebook:
             self.labels[this_label].append((dependent, rule))
         else:
             self.labels[this_label] = [(dependent, rule)]
+
+    def combine_from_rules(self) -> bool:
+        return False
 
 
 class Evaluator:
@@ -250,8 +266,9 @@ class Evaluator:
                     if label not in self.rulebook.constants:
                         self.rulebook.constants[label] = value
                         added_constant = True
-        self.rulebook.find_duplicate_rules()
-        return added_constant
+        added_rule = self.rulebook.find_duplicate_rules()
+        combined_rule = self.rulebook.combine_from_rules()
+        return added_constant or added_rule or combined_rule
 
     def eval(self, rule:Rule) -> (tuple[int, int] | None):
         if rule.type == 'at':
