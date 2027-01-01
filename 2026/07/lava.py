@@ -225,11 +225,6 @@ class Evaluator:
         self.find_operands()
         return
 
-    def combine_duplicates(self):
-        self.reverse_map = {}
-        for rule_label in self.rules:
-            rule = self.rules[rule_label]
-
     def add_operand(self, operand, label):
         if operand in self.operands:
             self.operands[operand].append(label)
@@ -246,7 +241,7 @@ class Evaluator:
                     self.add_operand(rule.right_operand, label)
         return
 
-    def reduce_rules(self):
+    def reduce_rules(self)->bool:
         added_constant = False
         for label in list(self.rules):
             for rule in self.rules[label]:
