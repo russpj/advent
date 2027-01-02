@@ -229,7 +229,25 @@ class Rulebook:
             self.labels[this_label] = [(dependent, rule)]
 
     def combine_from_rules(self) -> bool:
-        return False
+        combined = False
+        for label in list(self.rules):
+            from_rules = [r for r in self.rules[label] if r.type == 'from']
+            sorted_rules = sorted(from_rules, key=lambda r:r.right_operand)
+            first_index = 0
+            for second_index in range(1, len(sorted_rules)):
+                first_rule = sorted_rules[first_index]
+                second_rule = sorted_rules[second_index]
+                new_label = first_rule.right_operand   
+                new_offset = (second_rule.value[0] - first_rule.value[0], \
+                    second_rule.value[1] - first_rule.value[1])
+                new_rule = Rule(None,
+                                type='from',
+                                value=new_offset,
+                                right_operand=second_rule.right_operand)
+                combined = self.add_rule(new_label, new_rule) | combined
+                combined = self.transform_rule(new_label, new_rule) |\
+                    combined
+        return combined
 
 
 class Evaluator:
